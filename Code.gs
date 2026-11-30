@@ -4,10 +4,12 @@
  * 배포 > 새 배포 > 웹 앱 (실행: 나 / 액세스: 모든 사용자) 로 배포하세요.
  */
 const SHEET_NAME = '점수';
+// 점수를 기록할 구글 시트 ID (시트 주소 /d/ 와 /edit 사이)
+const SPREADSHEET_ID = '1eP5o6SeeEQvnqR8EE6_PgNJJvJFbX1sga4RaZYy9_Kk';
 const HEADERS = ['ID', '이름', '점수', '정답 수', '푼 문제', '전체', '상태', '최종 업데이트'];
 
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   let sh = ss.getSheetByName(SHEET_NAME);
   if (!sh) {
     sh = ss.insertSheet(SHEET_NAME);
