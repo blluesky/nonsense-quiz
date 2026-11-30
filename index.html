@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🤪 넌센스 퀴즈 50</title>
+<style>
+  /* ===================== 설정 =====================
+     구글 Apps Script 웹앱 URL을 아래 API_URL에 붙여넣으세요.
+     비워두면 오프라인 모드(이 기기 안에서만 랭킹 저장)로 동작합니다.
+  ================================================== */
+  :root{
+    --bg1:#1b1035; --bg2:#2d1b69; --card:#ffffffee; --ink:#231942;
+    --pink:#ff4d8d; --yellow:#ffd23f; --mint:#3bceac; --blue:#4d96ff; --purple:#9b5de5;
+    --good:#22c55e; --bad:#ef4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    min-height:100vh;color:var(--ink);
+    background:radial-gradient(circle at 20% 10%,#5b2bbf 0,transparent 40%),
+               radial-gradient(circle at 85% 80%,#ff4d8d55 0,transparent 40%),
+               linear-gradient(160deg,var(--bg1),var(--bg2));
+    background-attachment:fixed;overflow-x:hidden;
+  }
+  .floaters span{position:fixed;font-size:2.4rem;opacity:.18;animation:float 14s linear infinite;pointer-events:none;z-index:0}
+  @keyframes float{from{transform:translateY(110vh) rotate(0)}to{transform:translateY(-20vh) rotate(360deg)}}
+
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:24px 16px;display:grid;grid-template-columns:1fr 320px;gap:20px}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+
+  .panel{background:var(--card);border-radius:28px;box-shadow:0 20px 60px #0006;padding:28px;backdrop-filter:blur(8px)}
+  h1{font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;text-align:center;
+     background:linear-gradient(90deg,var(--pink),var(--purple),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{text-align:center;margin:10px 0 24px;color:#5a4d7a;font-weight:600}
+
+  /* 시작 화면 */
+  #start .big-emoji{font-size:5rem;text-align:center;animation:bounce 1.6s infinite}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  .name-box{display:flex;gap:10px;max-width:460px;margin:0 auto}
+  input{flex:1;font-size:1.2rem;padding:16px 18px;border-radius:16px;border:3px solid #e3d9ff;outline:none;font-family:inherit}
+  input:focus{border-color:var(--purple)}
+  .btn{font-family:inherit;font-size:1.15rem;font-weight:800;border:none;border-radius:16px;padding:16px 26px;cursor:pointer;
+       color:#fff;background:linear-gradient(135deg,var(--pink),var(--purple));box-shadow:0 6px 0 #6b2fb3;transition:transform .1s}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #6b2fb3}
+  .rules{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .chip{background:#f1ebff;border-radius:999px;padding:8px 14px;font-weight:700;font-size:.95rem}
+
+  /* 퀴즈 화면 */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .who{font-weight:800;font-size:1.1rem}
+  .score-pill{background:var(--yellow);border-radius:999px;padding:8px 16px;font-weight:900;font-size:1.1rem}
+  .progress{height:14px;background:#ece6ff;border-radius:999px;overflow:hidden;margin-bottom:20px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--blue),var(--purple));transition:width .4s}
+  .qnum{font-weight:900;color:var(--purple);letter-spacing:.05em}
+  .q-emoji{font-size:clamp(4rem,10vw,6rem);text-align:center;margin:6px 0;animation:pop .45s}
+  @keyframes pop{0%{transform:scale(.3) rotate(-20deg);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+  .question{font-size:clamp(1.4rem,3.4vw,2.1rem);font-weight:900;text-align:center;margin:8px 0 22px;line-height:1.35;word-break:keep-all}
+  .timer{height:8px;background:#f3f0fa;border-radius:999px;overflow:hidden;margin-bottom:18px}
+  .timer i{display:block;height:100%;background:var(--pink);width:100%}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.options{grid-template-columns:1fr}}
+  .opt{font-family:inherit;font-size:1.25rem;font-weight:800;padding:20px 16px;border-radius:20px;border:none;cursor:pointer;color:#fff;
+       box-shadow:0 6px 0 #0003;transition:transform .12s,filter .12s;display:flex;align-items:center;gap:12px;text-align:left;word-break:keep-all}
+  .opt:hover{transform:translateY(-3px);filter:brightness(1.08)}
+  .opt b{background:#fff4;border-radius:10px;min-width:38px;height:38px;display:grid;place-items:center}
+  .opt:nth-child(1){background:var(--pink)}.opt:nth-child(2){background:var(--blue)}
+  .opt:nth-child(3){background:var(--mint)}.opt:nth-child(4){background:var(--purple)}
+  .opt.dim{opacity:.35;transform:scale(.97)}
+  .opt.right{background:var(--good)!important;opacity:1;animation:pulse .5s}
+  .opt.wrong{background:var(--bad)!important;opacity:1;animation:shake .4s}
+  @keyframes pulse{50%{transform:scale(1.06)}}
+  @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .feedback{min-height:64px;margin-top:18px;text-align:center;font-size:1.2rem;font-weight:800}
+  .feedback .why{display:block;font-size:1rem;font-weight:600;color:#5a4d7a;margin-top:4px}
+  .next{display:none;margin:10px auto 0}
+
+  /* 결과 */
+  #result{text-align:center}
+  .final{font-size:clamp(4rem,12vw,7rem);font-weight:900;color:var(--pink);line-height:1}
+  .medal{font-size:5rem}
+
+  /* 랭킹 */
+  .board h2{font-size:1.4rem;display:flex;align-items:center;justify-content:space-between}
+  .live{font-size:.75rem;font-weight:800;color:#fff;background:var(--bad);padding:4px 10px;border-radius:999px;animation:blink 1.4s infinite}
+  .live.off{background:#888;animation:none}
+  @keyframes blink{50%{opacity:.5}}
+  .rank{list-style:none;margin-top:14px;display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}
+  .rank li{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:8px;background:#f6f2ff;border-radius:14px;padding:10px 12px;font-weight:700}
+  .rank li.me{outline:3px solid var(--yellow);background:#fff8dc}
+  .rank .pos{font-size:1.2rem;text-align:center}
+  .rank .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rank .nm small{display:block;font-weight:600;color:#8a7fa8;font-size:.78rem}
+  .rank .pt{font-weight:900;color:var(--purple)}
+  .empty{color:#8a7fa8;text-align:center;padding:20px 0}
+  .status{font-size:.8rem;color:#8a7fa8;margin-top:10px;text-align:center}
+
+  .hidden{display:none!important}
+  .confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:50;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div class="floaters" id="floaters"></div>
+
+<div class="wrap">
+  <main class="panel">
+    <!-- 시작 -->
+    <section id="start">
+      <div class="big-emoji">🤪</div>
+      <h1>넌센스 퀴즈 50</h1>
+      <p class="sub">머리를 말랑말랑하게! 정답은 생각보다 엉뚱합니다 😎</p>
+      <div class="name-box">
+        <input id="nameInput" maxlength="12" placeholder="이름을 입력하세요" autocomplete="off">
+        <button class="btn" id="startBtn">시작!</button>
+      </div>
+      <div class="rules">
+        <span class="chip">📝 50문제</span>
+        <span class="chip">⭐ 문제당 2점 (100점 만점)</span>
+        <span class="chip">⏱️ 문제당 20초</span>
+        <span class="chip">📊 점수는 실시간으로 시트에 기록</span>
+      </div>
+    </section>
+
+    <!-- 퀴즈 -->
+    <section id="quiz" class="hidden">
+      <div class="topbar">
+        <span class="who" id="who"></span>
+        <span class="qnum" id="qnum"></span>
+        <span class="score-pill">⭐ <span id="score">0</span>점</span>
+      </div>
+      <div class="progress"><i id="bar"></i></div>
+      <div class="q-emoji" id="qEmoji"></div>
+      <div class="question" id="qText"></div>
+      <div class="timer"><i id="timer"></i></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div style="text-align:center"><button class="btn next" id="nextBtn">다음 문제 ➜</button></div>
+    </section>
+
+    <!-- 결과 -->
+    <section id="result" class="hidden">
+      <div class="medal" id="medal">🏆</div>
+      <h1 id="resultTitle">수고했어요!</h1>
+      <p class="sub" id="resultName"></p>
+      <div class="final"><span id="finalScore">0</span><small style="font-size:.35em">점</small></div>
+      <p class="sub" id="resultDetail"></p>
+      <button class="btn" id="againBtn">🔁 다시 도전</button>
+    </section>
+  </main>
+
+  <aside class="panel board">
+    <h2>🏅 실시간 랭킹 <span class="live" id="liveTag">LIVE</span></h2>
+    <ol class="rank" id="rank"><li class="empty">아직 참가자가 없어요</li></ol>
+    <p class="status" id="syncStatus"></p>
+  </aside>
+</div>
+
+<script>
+/* ★★★ 여기에 Apps Script 웹앱 URL을 붙여넣으세요 ★★★ */
+const API_URL = "";
+
+const PER_Q = 2;        // 문제당 점수
+const TIME_LIMIT = 20;  // 문제당 제한시간(초)
+const POLL_MS = 4000;   // 랭킹 새로고침 주기
+
+/* [문제, 정답, [오답 3개], 이모지, 해설] */
+const QUIZ = [
+  ["세상에서 가장 가난한 왕은?", "최저임금", ["거지왕", "빈털터리왕", "백수왕"], "👑", "왕 = 임금, 가장 적은 임금 → 최저임금"],
+  ["왕이 넘어지면?", "킹콩", ["왕꽈당", "킹받네", "왕실수"], "🦍", "King + 콩(넘어지는 소리)"],
+  ["세상에서 가장 뜨거운 과일은?", "천도복숭아", ["불사과", "용암귤", "핫바나나"], "🍑", "천 도(1000℃) 복숭아"],
+  ["바나나가 웃으면?", "바나나킥", ["바나나킹", "바나나하하", "바나나우유"], "🍌", "킥킥 웃으니까 바나나킥"],
+  ["소가 웃으면?", "우하하", ["소하하", "음메하하", "우유"], "🐮", "소 울음 '우~' + 하하"],
+  ["딸기가 직장을 잃으면?", "딸기시럽", ["딸기잼", "딸기백수", "딸기우유"], "🍓", "시럽 = 실업"],
+  ["세상에서 가장 쉬운 숫자는?", "190000", ["1", "0", "100"], "🔢", "십구만 → 쉽구만~"],
+  ["자동차를 톡 치면?", "카톡", ["차톡", "부릉톡", "카카오"], "🚗", "Car + 톡 = 카톡"],
+  ["오리가 얼면?", "언덕", ["얼음오리", "냉동오리", "오리발"], "🦆", "언(얼은) + duck(오리)"],
+  ["미소의 반대말은?", "당기소", ["울상", "찡그림", "슬픔"], "😊", "미소(밀소) ↔ 당기소"],
+  ["세상에서 가장 빠른 닭은?", "후다닭", ["치킨", "번개닭", "총알닭"], "🐔", "후다닥 달리는 닭"],
+  ["소금의 유통기한은?", "천일", ["백일", "만년", "평생"], "🧂", "천일염이니까!"],
+  ["개 중에 가장 아름다운 개는?", "무지개", ["진돗개", "푸들", "베개"], "🌈", "일곱 빛깔 무지개"],
+  ["사람의 몸무게가 가장 많이 나갈 때는?", "철들 때", ["밥 먹은 뒤", "겨울", "명절"], "⚖️", "몸에 철(鐵)이 들어서 무거워짐"],
+  ["아몬드가 죽으면?", "다이아몬드", ["아몬드봉봉", "땅콩", "호두"], "💎", "Die + 아몬드"],
+  ["왕이 궁에 들어가기 싫으면?", "궁시렁궁시렁", ["궁금궁금", "궁둥이", "궁지"], "🏯", "궁시렁거리니까"],
+  ["세상에서 가장 착한 사자는?", "자원봉사자", ["아기사자", "흰사자", "라이온킹"], "🦁", "봉사하는 사자"],
+  ["비가 1시간 동안 내리면?", "추적60분", ["소나기", "장마", "폭우"], "🌧️", "비가 추적추적 60분"],
+  ["물고기 중 가장 학벌이 좋은 물고기는?", "고등어", ["대구", "박사리", "학꽁치"], "🐟", "고등(학교) 어"],
+  ["차도가 없는 나라는?", "인도", ["보도국", "길없국", "몽골"], "🛣️", "차도 없이 인도만!"],
+  ["도둑이 가장 싫어하는 아이스크림은?", "누가바", ["설레임", "죠스바", "메로나"], "🍦", "누가 봐~?"],
+  ["모든 사람을 일어나게 하는 숫자는?", "다섯", ["하나", "셋", "열"], "🧍", "다 섯!"],
+  ["고기 먹을 때 따라오는 개는?", "이쑤시개", ["불독", "핫도그", "치와와"], "🥩", "고기 먹고 나면 이쑤시개"],
+  ["세상에서 가장 추운 바다는?", "썰렁해", ["북극해", "남극해", "얼음바다"], "🥶", "썰렁~ 해(海)"],
+  ["깨가 죽으면?", "주근깨", ["참깨", "깨소금", "들깨"], "😵", "죽은 깨 → 주근깨"],
+  ["다리미가 좋아하는 음식은?", "피자", ["다림죽", "구김빵", "스팀만두"], "🍕", "구김을 펴자!"],
+  ["눈이 녹으면?", "눈물", ["물", "봄", "얼음"], "☃️", "눈 + 물"],
+  ["세상에서 가장 큰 코는?", "멕시코", ["코끼리코", "피노키오코", "들창코"], "👃", "나라 이름 멕시코"],
+  ["반성문을 영어로 하면?", "글로벌", ["sorry letter", "반성문", "리포트"], "📝", "글로 벌 받는 것"],
+  ["할아버지가 가장 좋아하는 돈은?", "할머니", ["용돈", "현금", "금화"], "👴", "할머니(money)!"],
+  ["인천 앞바다의 반대말은?", "인천 엄마다", ["인천 뒷바다", "부산 앞바다", "인천 앞산"], "🌊", "앞바다 ↔ 엄마다"],
+  ["펭귄이 다니는 중학교는?", "냉방중", ["남극중", "얼음중", "펭귄중"], "🐧", "시원한 냉방 중"],
+  ["거꾸로 서면 키가 커지는 것은?", "숫자 6", ["물구나무", "기린", "나무"], "🙃", "6을 뒤집으면 9!"],
+  ["진짜 문제투성이인 것은?", "시험지", ["사고뭉치", "숙제", "뉴스"], "📄", "문제가 가득~"],
+  ["먹으면 죽는데 안 먹을 수 없는 것은?", "나이", ["독", "밥", "약"], "🎂", "나이는 계속 먹게 된다"],
+  ["세상에서 가장 야한 채소는?", "버섯", ["양파", "가지", "고추"], "🍄", "버섯 = 벗었"],
+  ["콩 한 알을 영어로 하면?", "원빈", ["원콩", "빈스", "콩알"], "🫘", "one bean"],
+  ["왕이 헤어질 때 하는 말은?", "바이킹", ["굿바이", "안녕왕", "퇴장"], "👋", "Bye + King"],
+  ["세상에서 가장 지루한 중학교는?", "로딩중", ["졸음중", "대기중", "심심중"], "⏳", "로딩 중... 로딩 중..."],
+  ["전화로 세운 건물은?", "콜로세움", ["전화국", "통신탑", "타워"], "🏛️", "Call로 세움"],
+  ["깨뜨리고 칭찬받는 것은?", "신기록", ["유리창", "접시", "약속"], "🏅", "기록은 깰수록 좋다!"],
+  ["가장 정직한 나무는?", "참나무", ["소나무", "거짓나무", "대나무"], "🌳", "참(眞) 나무"],
+  ["엄마가 길을 잃으면?", "맘마미아", ["엄마찾아", "미아엄마", "길잃음"], "🧭", "맘(엄마) + 미아"],
+  ["오리를 생으로 먹으면?", "회오리", ["생오리", "오리탕", "오리발"], "🌪️", "회(생으로) + 오리"],
+  ["개가 사람을 가르치면?", "개인지도", ["개교", "멍선생", "개학"], "🐶", "개가 하는 인지도(개인 지도)"],
+  ["세상에서 가장 비싼 새는?", "백조", ["황금새", "앵무새", "독수리"], "🦢", "백조(兆) 원!"],
+  ["세 사람만 탈 수 있는 차는?", "인삼차", ["삼륜차", "경차", "택시"], "🍵", "인(人) 삼(3) 차"],
+  ["칼이 정색하면?", "검정색", ["칼색", "빨간색", "은색"], "🔪", "검(칼) + 정색"],
+  ["물고기의 반대말은?", "불고기", ["땅고기", "새고기", "육고기"], "🔥", "물 ↔ 불"],
+  ["얼음이 죽으면?", "다이빙", ["물", "빙수", "녹음"], "🧊", "Die + 빙(氷, 얼음)"],
+];
+
+/* ---------- 유틸 ---------- */
+const $ = s => document.querySelector(s);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// 배경 이모지
+["🤪","❓","💡","🎉","⭐","🧠","😂","🎈"].forEach((e, i) => {
+  const s = document.createElement("span");
+  s.textContent = e; s.style.left = (i * 12 + 4) + "vw"; s.style.animationDelay = (-i * 1.8) + "s";
+  $("#floaters").appendChild(s);
+});
+
+/* ---------- 상태 ---------- */
+let player = null, order = [], idx = 0, score = 0, correct = 0, locked = false, timerId = null, deadline = 0;
+
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+/* ---------- 구글 시트 연동 ---------- */
+async function pushScore(state, answered) {
+  const payload = {
+    id: player.id, name: player.name, score, correct,
+    answered, total: QUIZ.length, state
+  };
+  saveLocal(payload);
+  if (!API_URL) { renderBoard(loadLocal()); return; }
+  try {
+    // text/plain 으로 보내야 CORS preflight 없이 Apps Script에 전달됩니다
+    await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+    setStatus("✅ 시트에 저장됨 " + new Date().toLocaleTimeString());
+  } catch (e) {
+    setStatus("⚠️ 시트 전송 실패 — 인터넷/URL 확인");
+  }
+  fetchBoard();
+}
+
+async function fetchBoard() {
+  if (!API_URL) { renderBoard(loadLocal()); return; }
+  try {
+    const r = await fetch(API_URL + "?t=" + Date.now());
+    const data = await r.json();
+    renderBoard(data.rows || []);
+    $("#liveTag").classList.remove("off");
+  } catch (e) {
+    $("#liveTag").classList.add("off");
+    setStatus("⚠️ 랭킹을 불러오지 못했어요");
+  }
+}
+
+function saveLocal(p) {
+  const all = loadLocal().filter(r => r.id !== p.id);
+  all.push({ ...p, updated: Date.now() });
+  localStorage.setItem("nonsenseQuizBoard", JSON.stringify(all));
+}
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem("nonsenseQuizBoard")) || []; } catch { return []; }
+}
+
+function renderBoard(rows) {
+  rows = rows.slice().sort((a, b) => b.score - a.score || b.correct - a.correct);
+  const ol = $("#rank");
+  if (!rows.length) { ol.innerHTML = '<li class="empty">아직 참가자가 없어요</li>'; return; }
+  const medals = ["🥇", "🥈", "🥉"];
+  ol.innerHTML = rows.slice(0, 50).map((r, i) => `
+    <li class="${player && r.id === player.id ? "me" : ""}">
+      <span class="pos">${medals[i] || i + 1}</span>
+      <span class="nm">${esc(r.name)}<small>${r.state === "완료" ? "🏁 완료" : "✏️ " + r.answered + "/" + (r.total || QUIZ.length)}</small></span>
+      <span class="pt">${r.score}점</span>
+    </li>`).join("");
+}
+function setStatus(t) { $("#syncStatus").textContent = t; }
+
+/* ---------- 게임 흐름 ---------- */
+function start() {
+  const name = $("#nameInput").value.trim();
+  if (!name) { $("#nameInput").focus(); $("#nameInput").style.borderColor = "var(--bad)"; return; }
+  player = { id: newId(), name };
+  order = shuffle(QUIZ.map((_, i) => i));
+  idx = 0; score = 0; correct = 0;
+  $("#who").textContent = "🙋 " + name;
+  show("quiz");
+  pushScore("진행중", 0);
+  renderQ();
+}
+
+function show(id) { ["start", "quiz", "result"].forEach(s => $("#" + s).classList.toggle("hidden", s !== id)); }
+
+function renderQ() {
+  locked = false;
+  const [q, ans, wrongs, emoji] = QUIZ[order[idx]];
+  $("#qnum").textContent = `Q${idx + 1} / ${QUIZ.length}`;
+  $("#bar").style.width = (idx / QUIZ.length * 100) + "%";
+  const em = $("#qEmoji"); em.textContent = emoji; em.style.animation = "none"; em.offsetHeight; em.style.animation = "";
+  $("#qText").textContent = q;
+  $("#feedback").innerHTML = "";
+  $("#nextBtn").style.display = "none";
+  const opts = shuffle([ans, ...wrongs]);
+  $("#options").innerHTML = opts.map((o, i) => `<button class="opt" data-v="${esc(o)}"><b>${"ABCD"[i]}</b>${esc(o)}</button>`).join("");
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => choose(b.dataset.v));
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerId);
+  deadline = Date.now() + TIME_LIMIT * 1000;
+  const t = $("#timer");
+  timerId = setInterval(() => {
+    const left = Math.max(0, deadline - Date.now());
+    t.style.width = (left / (TIME_LIMIT * 1000) * 100) + "%";
+    t.style.background = left < 5000 ? "var(--bad)" : "var(--pink)";
+    if (left <= 0) { clearInterval(timerId); choose(null); }
+  }, 100);
+}
+
+function choose(v) {
+  if (locked) return;
+  locked = true; clearInterval(timerId);
+  const [, ans, , , why] = QUIZ[order[idx]];
+  const ok = v === ans;
+  if (ok) { score += PER_Q; correct++; confetti(); }
+  document.querySelectorAll(".opt").forEach(b => {
+    if (b.dataset.v === ans) b.classList.add("right");
+    else if (b.dataset.v === v) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  $("#score").textContent = score;
+  $("#feedback").innerHTML = (ok ? "🎉 정답! +" + PER_Q + "점" : v === null ? "⏰ 시간 초과! 정답은 「" + esc(ans) + "」" : "😭 땡! 정답은 「" + esc(ans) + "」")
+    + `<span class="why">💡 ${esc(why)}</span>`;
+  pushScore(idx === QUIZ.length - 1 ? "완료" : "진행중", idx + 1);
+  const nb = $("#nextBtn");
+  nb.textContent = idx === QUIZ.length - 1 ? "결과 보기 🏆" : "다음 문제 ➜";
+  nb.style.display = "inline-block";
+  nb.focus();
+}
+
+function next() {
+  idx++;
+  if (idx >= QUIZ.length) return finish();
+  renderQ();
+}
+
+function finish() {
+  idx = QUIZ.length - 1;
+  $("#bar").style.width = "100%";
+  show("result");
+  $("#finalScore").textContent = score;
+  $("#resultName").textContent = player.name + " 님의 최종 점수";
+  $("#resultDetail").textContent = `${QUIZ.length}문제 중 ${correct}문제 정답!`;
+  const [m, t] = score >= 90 ? ["🧠", "넌센스 천재!"] : score >= 70 ? ["🏆", "센스 만점!"] : score >= 50 ? ["😎", "꽤 하는데요?"] : ["🤣", "머리가 너무 정직해요!"];
+  $("#medal").textContent = m; $("#resultTitle").textContent = t;
+  for (let i = 0; i < 4; i++) setTimeout(confetti, i * 300);
+}
+
+function confetti() {
+  const colors = ["#ff4d8d", "#ffd23f", "#3bceac", "#4d96ff", "#9b5de5"];
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.5 + Math.random() * 1.5) + "s";
+    c.style.borderRadius = Math.random() > .5 ? "50%" : "2px";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3200);
+  }
+}
+
+$("#startBtn").onclick = start;
+$("#nameInput").onkeydown = e => { if (e.key === "Enter") start(); };
+$("#nextBtn").onclick = next;
+$("#againBtn").onclick = () => { show("start"); $("#nameInput").select(); };
+document.addEventListener("keydown", e => {
+  if ($("#quiz").classList.contains("hidden")) return;
+  if (!locked && /^[1-4]$/.test(e.key)) document.querySelectorAll(".opt")[e.key - 1]?.click();
+  else if (locked && e.key === "Enter") next();
+});
+
+setStatus(API_URL ? "🔗 구글 시트 연결됨" : "📴 오프라인 모드 (API_URL 미설정 — 이 기기에서만 랭킹 저장)");
+if (!API_URL) $("#liveTag").classList.add("off");
+fetchBoard();
+setInterval(fetchBoard, POLL_MS);
+</script>
+</body>
+</html>
